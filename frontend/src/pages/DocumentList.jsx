@@ -27,11 +27,11 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 
-export default function DocumentList() {
+export default function DocumentList({ mine = false }) {
   const { orgId, userId, has } = useAuth();
   const { organization } = useOrganization();
 
-  const { data: documents, isLoading, isError, error } = useDocuments();
+  const { data: documents, isLoading, isError, error } = useDocuments(mine);
   const downloadMutation = useDocumentDownload();
   const deleteMutation = useDocumentDelete();
 
@@ -93,11 +93,12 @@ const handleDelete = (id, s3Key, name) => {
           <FolderOpen className="w-8 h-8 text-gray-400" />
         </div>
         <h3 className="text-xl font-semibold text-gray-900 mb-1">
-          No documents found
+          {mine ? "No uploads yet" : "No documents found"}
         </h3>
         <p className="text-gray-500 mb-6 text-sm text-center max-w-sm">
-          Your organization's workspace is currently empty. Upload a file to get
-          started.
+          {mine
+            ? "Files you upload to this organization will appear here."
+            : "Your organization's workspace is currently empty. Upload a file to get started."}
         </p>
         <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white">
           <Link to="/upload">
@@ -116,12 +117,14 @@ const handleDelete = (id, s3Key, name) => {
       <div className="flex justify-between items-end mb-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
-            {organization?.name
+            {mine ? "My Files" : organization?.name
               ? `${organization.name} Vault`
               : "Organization Documents"}
           </h2>
           <p className="text-sm text-gray-500 mt-1">
-            Manage and securely download your team's files.
+            {mine
+              ? `Files you uploaded to ${organization?.name || "this organization"}.`
+              : "Manage and securely download your team's files."}
           </p>
         </div>
         <Button

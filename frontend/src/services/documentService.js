@@ -42,10 +42,10 @@ export const documentService = {
   },
 
   // =========================================================
-  //  Get All Documents (Uses API Wrapper)
+  //  Get Documents (Uses API Wrapper)
   // =========================================================
-  getDocuments: async (token) => {
-    return await api("/documents", {
+  getDocuments: async (token, mine = false) => {
+    return await api(mine ? "/documents?mine=true" : "/documents", {
       method: "GET",
       token: token,
     });

@@ -34,6 +34,9 @@ function Navbar() {
               <AuthAppLink to="/documents" className="transition hover:text-foreground">
                 Documents
               </AuthAppLink>
+              <AuthAppLink to="/my-files" className="transition hover:text-foreground">
+                My Files
+              </AuthAppLink>
               <AuthAppLink to="/upload" className="transition hover:text-foreground">
                 Upload
               </AuthAppLink>

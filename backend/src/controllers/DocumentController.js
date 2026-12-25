@@ -64,8 +64,21 @@ export const listDocuments = async (req, res) => {
       return res.status(403).json({ error: "Organization Required" });
     }
 
+    // Express reads ?mine=true as the string "true". Omitting it lists the whole organization.
+    const { mine } = req.query;
+    if (mine !== undefined && mine !== "true" && mine !== "false") {
+      return res.status(400).json({ error: "mine must be true or false." });
+    }
+
+    const documentFilter = { orgId: auth.orgId };
+
+    // Filter My Files in the database so pagination will count only this user's uploads.
+    if (mine === "true") {
+      documentFilter.uploaderId = auth.userId;
+    }
+
     const allDocuments = await prisma.document.findMany({
-      where: { orgId: auth.orgId },
+      where: documentFilter,
       orderBy: {
         createdAt: "desc",
       },

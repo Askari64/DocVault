@@ -21,6 +21,7 @@ export default function ProtectedRoute({ signedIn }) {
 // Static markup only. The real pages mount their queries and actions together.
 function WorkspacePreview() {
   const upload = useMatch("/upload");
+  const mine = useMatch("/my-files");
   if (upload) {
     return (
       <main aria-busy="true" className="min-h-[calc(100vh-5rem)] flex items-center justify-center p-4 bg-gray-50/50">
@@ -34,7 +35,9 @@ function WorkspacePreview() {
 
   return (
     <main aria-busy="true" className="max-w-6xl mx-auto mt-10 p-5">
-      <h1 className="mb-6 text-2xl font-bold text-gray-900 tracking-tight">Organization Documents</h1>
+      <h1 className="mb-6 text-2xl font-bold text-gray-900 tracking-tight">
+        {mine ? "My Files" : "Organization Documents"}
+      </h1>
       <div aria-hidden="true" className="rounded-xl border border-gray-200 divide-y divide-gray-100 motion-safe:animate-pulse">
         {[1, 2, 3, 4].map(row => (
           <div key={row} className="flex items-center gap-4 p-5">

@@ -74,6 +74,10 @@ function render(path, isLoaded, isSignedIn) {
     id: "1", name: "private.pdf", uploaderId: "user", size: 100,
     mimeType: "application/pdf", createdAt: "2026-01-01",
   }]);
+  client.setQueryData(["documents", "org", "mine", "user"], [{
+    id: "2", name: "mine.pdf", uploaderId: "user", size: 200,
+    mimeType: "application/pdf", createdAt: "2026-01-02",
+  }]);
   return renderToStaticMarkup(createElement(QueryClientProvider, { client },
     createElement(MemoryRouter, { initialEntries: [path] }, createElement(App))));
 }
@@ -88,6 +92,7 @@ test("cache distinguishes missing, signed-in and signed-out hints", () => {
 
 for (const [path, heading, content] of [
   ["/documents", /Organization Documents/, /private\.pdf/],
+  ["/my-files", /My Files/, /mine\.pdf/],
   ["/upload?from=vault", /Upload Document/, /type="file"/],
 ]) {
   for (const value of [null, "true", "false", "invalid"]) {
@@ -98,11 +103,11 @@ for (const [path, heading, content] of [
       for (const state of [[false, undefined], [false, true], [true, undefined]]) {
         const html = render(path, ...state);
         assert.match(html, preview);
-        assert.doesNotMatch(html, /PrivateOrg|private\.pdf|<form|type="file"|<button|href="\/upload"/);
+        assert.doesNotMatch(html, /PrivateOrg|private\.pdf|mine\.pdf|<form|type="file"|<button|href="\/upload"/);
       }
       assert.match(render(path, true, true), content);
       const denied = render(path, true, false);
-      assert.doesNotMatch(denied, /PrivateOrg|private\.pdf|type="file"|aria-busy="true"/);
+      assert.doesNotMatch(denied, /PrivateOrg|private\.pdf|mine\.pdf|type="file"|aria-busy="true"/);
     });
   }
 }

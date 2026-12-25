@@ -26,6 +26,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route element={<ProtectedRoute signedIn={signedIn} />}>
           <Route path="/documents" element={<DocumentList />} />
+          <Route path="/my-files" element={<DocumentList mine />} />
           <Route path="/upload" element={<Uploader />} />
         </Route>
         {/* 404-Not Found Page */}
