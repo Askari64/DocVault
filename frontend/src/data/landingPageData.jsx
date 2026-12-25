@@ -71,62 +71,6 @@ export const productFeatures = [
   },
 ];
 
-export const pricingPlans = [
-  {
-    id: "free",
-    name: "Free",
-    blurb: "Prove the workflow with a small crew.",
-    price: 0,
-    priceLabel: "$0",
-    period: "per org / month",
-    features: [
-      "1 organization workspace",
-      "Up to 5 active members",
-      "5 GB pooled storage",
-      "Standard upload & download",
-      "Email support (best effort)",
-    ],
-    cta: "Start on Free",
-    highlighted: false,
-  },
-  {
-    id: "team",
-    name: "Team",
-    blurb: "For departments shipping documents weekly.",
-    price: 10,
-    priceLabel: "$10",
-    period: "per org / month",
-    features: [
-      "Everything in Free",
-      "Up to 25 members",
-      "250 GB pooled storage",
-      "Priority upload pipelines",
-      "Audit-friendly activity exports",
-      "Chat support within 1 business day",
-    ],
-    cta: "Choose Team",
-    highlighted: true,
-  },
-  {
-    id: "business",
-    name: "Business",
-    blurb: "For regulated orgs that cannot compromise.",
-    price: 20,
-    priceLabel: "$20",
-    period: "per org / month",
-    features: [
-      "Everything in Team",
-      "Unlimited members",
-      "1 TB storage + expansion packs",
-      "Dedicated success manager",
-      "Custom data retention windows",
-      "Uptime-backed SLA (99.9%)",
-    ],
-    cta: "Choose Business",
-    highlighted: false,
-  },
-];
-
 export const bentoFeatures = [
   {
     Icon: Building2,
@@ -245,3 +189,4 @@ export const bentoFeatures = [
     ),
   },
 ];
+

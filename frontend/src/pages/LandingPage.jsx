@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import {
   bentoFeatures,
   marqueeItems,
-  pricingPlans,
   productFeatures,
 } from "@/data/landingPageData.jsx";
 
@@ -186,96 +185,6 @@ function LandingPage() {
         </div>
       </section>
 
-      <section
-        id="pricing"
-        className="scroll-mt-20 border-b bg-white py-24 dark:bg-zinc-950"
-      >
-        <div className="mx-auto max-w-6xl px-4">
-          <div className="mx-auto mb-14 max-w-2xl text-center">
-            <p className="text-sm font-medium uppercase tracking-widest text-sky-600 dark:text-sky-400">
-              Pricing
-            </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 md:text-4xl">
-              Simple plans in USD
-            </h2>
-            <p className="mt-3 text-zinc-600 dark:text-zinc-400">
-              Start free, graduate when your org needs more seats, storage, and
-              support. Numbers shown are placeholders for your MCA billing
-              story—wire them to Stripe or Clerk Billing when you are ready.
-            </p>
-          </div>
-
-          <div className="grid gap-8 lg:grid-cols-3">
-            {pricingPlans.map((plan) => (
-              <div
-                key={plan.id}
-                className={`relative flex flex-col overflow-hidden rounded-3xl border bg-zinc-50/80 p-8 dark:bg-zinc-900/50 ${
-                  plan.highlighted
-                    ? "border-transparent shadow-xl shadow-violet-500/10 ring-1 ring-violet-500/30"
-                    : "border-zinc-200 dark:border-white/10"
-                }`}
-              >
-                {plan.highlighted ? (
-                  <ShineBorder
-                    borderWidth={2}
-                    duration={20}
-                    shineColor={["#A07CFE", "#FE8FB5", "#FFBE7B", "#38bdf8"]}
-                  />
-                ) : null}
-                <div className="relative z-10 flex flex-1 flex-col">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
-                        {plan.name}
-                      </p>
-                      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                        {plan.blurb}
-                      </p>
-                    </div>
-                    {plan.highlighted ? (
-                      <span className="rounded-full bg-violet-600/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-200">
-                        Popular
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-6 flex items-end gap-1">
-                    <span className="text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                      {plan.priceLabel}
-                    </span>
-                    <span className="pb-1 text-sm text-zinc-500">
-                      {plan.period}
-                    </span>
-                  </div>
-                  <ul className="mt-8 flex-1 space-y-3 text-sm text-zinc-600 dark:text-zinc-300">
-                    {plan.features.map((item) => (
-                      <li key={item} className="flex gap-2">
-                        <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-500" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-10">
-                    <SignUpButton mode="modal">
-                      <Button
-                        type="button"
-                        size="lg"
-                        className={`w-full rounded-xl ${
-                          plan.highlighted
-                            ? "bg-violet-600 text-white hover:bg-violet-500"
-                            : "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
-                        }`}
-                      >
-                        {plan.cta}
-                      </Button>
-                    </SignUpButton>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="relative isolate overflow-hidden bg-zinc-950 py-24 text-zinc-50">
         <div
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_bottom,rgba(56,189,248,0.12),transparent_55%)]"
@@ -341,3 +250,4 @@ function LandingPage() {
 }
 
 export default LandingPage;
+
