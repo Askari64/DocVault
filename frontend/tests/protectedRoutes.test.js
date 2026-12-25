@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
+import { getCachedIsSignedIn, setCachedIsSignedIn } from "../src/utils/signedInCache.js";
+
+import { fileURLToPath } from "node:url";
+import { MemoryRouter } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+let server, App, clerk;
+const originalStorage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+
+before(async () => {
+  // Transform the real JSX without starting an HTTP server or loading app config.
+  server = await createServer({
+    configFile: false,
+    envDir: false,
+    resolve: { alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) } },
+    ssr: { noExternal: ["@clerk/react"] },
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+    plugins: [{
+      name: "route-test",
+      enforce: "pre",
+      resolveId(id) {
+        if (id === "@clerk/react") return "\0" + id;
+      },
+      load(id) {
+        if (id === "\0@clerk/react") return `
+          export const state = {};
+          export const useUser = () => state;
+          export const useAuth = () => ({ ...state, orgId: "org", userId: "user" });
+          export const useOrganization = () => ({ organization: { name: "PrivateOrg" } });
+          export const Show = ({ when, children }) =>
+            state.isLoaded && (when === "signed-in" ? state.isSignedIn === true : state.isSignedIn === false)
+              ? children : null;
+          export const SignUpButton = () => null;
+          export const SignInButton = () => null;
+          export const OrganizationSwitcher = () => null;
+          export const UserButton = () => null;
+        `;
+      },
+    }],
+  });
+  App = (await server.ssrLoadModule("/src/App.jsx")).default;
+  clerk = (await server.ssrLoadModule("@clerk/react")).state;
+});
+
+beforeEach(() => {
+  const values = new Map();
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: key => values.delete(key),
+    },
+  });
+});
+
+after(async () => {
+  if (originalStorage) Object.defineProperty(globalThis, "sessionStorage", originalStorage);
+  else delete globalThis.sessionStorage;
+  await server?.close();
+});
+
+function render(path, isLoaded, isSignedIn) {
+  Object.assign(clerk, { isLoaded, isSignedIn });
+  const client = new QueryClient();
+  // Seed a fresh query to catch accidental exposure even if fetching is disabled.
+  client.setQueryData(["documents", "org"], [{
+    id: "1", name: "private.pdf", uploaderId: "user", size: 100,
+    mimeType: "application/pdf", createdAt: "2026-01-01",
+  }]);
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client },
+    createElement(MemoryRouter, { initialEntries: [path] }, createElement(App))));
+}
+
+test("cache distinguishes missing, signed-in and signed-out hints", () => {
+  assert.equal(getCachedIsSignedIn(), null);
+  for (const value of [true, false]) {
+    setCachedIsSignedIn(value);
+    assert.equal(getCachedIsSignedIn(), value);
+  }
+});
+
+for (const [path, heading, content] of [
+  ["/documents", /Organization Documents/, /private\.pdf/],
+  ["/upload?from=vault", /Upload Document/, /type="file"/],
+]) {
+  for (const value of [null, "true", "false", "invalid"]) {
+    test(`${path} with stored value ${value}`, () => {
+      if (value !== null) sessionStorage.setItem("docvault:isSignedIn", value);
+      const preview = value === "true" ? heading :
+        value === "false" ? /orgs onboard/ : /Verifying session/;
+      for (const state of [[false, undefined], [false, true], [true, undefined]]) {
+        const html = render(path, ...state);
+        assert.match(html, preview);
+        assert.doesNotMatch(html, /PrivateOrg|private\.pdf|<form|type="file"|<button|href="\/upload"/);
+      }
+      assert.match(render(path, true, true), content);
+      const denied = render(path, true, false);
+      assert.doesNotMatch(denied, /PrivateOrg|private\.pdf|type="file"|aria-busy="true"/);
+    });
+  }
+}
+
+test("blocked storage cannot interrupt verification, sign-in or sign-out", t => {
+  const warn = t.mock.method(console, "warn", () => {});
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    get() { throw new DOMException("Blocked", "SecurityError"); },
+  });
+  assert.match(render("/documents", false, undefined), /Verifying session/);
+  setCachedIsSignedIn(true);
+  setCachedIsSignedIn(false);
+  assert.equal(warn.mock.callCount(), 3);
+  assert.match(render("/documents", true, true), /private\.pdf/);
+  assert.doesNotMatch(render("/documents", true, false), /private\.pdf/);
+});
