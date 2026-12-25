@@ -44,8 +44,13 @@ export const documentService = {
   // =========================================================
   //  Get Documents (Uses API Wrapper)
   // =========================================================
-  getDocuments: async (token, mine = false) => {
-    return await api(mine ? "/documents?mine=true" : "/documents", {
+  getDocuments: async (token, { mine, limit, cursor }) => {
+    const params = new URLSearchParams();
+    params.set("limit", limit);
+    if (mine) params.set("mine", "true");
+    if (cursor) params.set("cursor", cursor);
+
+    return await api(`/documents?${params}`, {
       method: "GET",
       token: token,
     });

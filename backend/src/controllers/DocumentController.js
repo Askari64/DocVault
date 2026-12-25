@@ -1,5 +1,6 @@
 import { prisma } from "../config/db.js";
 import { getAuth } from "@clerk/express";
+import { decodeCursor, encodeCursor } from "../helpers/documentCursor.js";
 
 export const saveDocument = async (req, res) => {
   try {
@@ -70,6 +71,11 @@ export const listDocuments = async (req, res) => {
       return res.status(400).json({ error: "mine must be true or false." });
     }
 
+    const { limit = "20", cursor } = req.query;
+    if (!["20", "50", "100"].includes(limit)) {
+      return res.status(400).json({ error: "Choose 20, 50 or 100 rows per page." });
+    }
+    const pageSize = Number(limit);
     const documentFilter = { orgId: auth.orgId };
 
     // Filter My Files in the database so pagination will count only this user's uploads.
@@ -77,20 +83,42 @@ export const listDocuments = async (req, res) => {
       documentFilter.uploaderId = auth.userId;
     }
 
-    const allDocuments = await prisma.document.findMany({
+    if (cursor !== undefined) {
+      const position = decodeCursor(cursor);
+      if (!position) {
+        return res.status(400).json({ error: "Invalid document cursor." });
+      }
+
+      // Continue after the last visible row, even if it has since been deleted.
+      // For uploads at the same time, the ID breaks the tie.
+      documentFilter.OR = [
+        { createdAt: { lt: position.createdAt } },
+        { createdAt: position.createdAt, id: { lt: position.id } },
+      ];
+    }
+
+    const documents = await prisma.document.findMany({
       where: documentFilter,
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: pageSize + 1,
     });
+
+    // One extra row tells us whether Next is available without counting every file.
+    const hasNextPage = documents.length > pageSize;
+    let nextCursor = null;
+    if (hasNextPage) {
+      documents.pop();
+      nextCursor = encodeCursor(documents.at(-1));
+    }
 
     return res.status(200).json({
       status: "success",
-      data: allDocuments,
+      data: documents,
+      pagination: { limit: pageSize, hasNextPage, nextCursor },
     });
   } catch (error) {
     console.error("Error fetching documents from DB:", error);
-    return res.status(500).json({ error: "Failed to fetch documents form DB" });
+    return res.status(500).json({ error: "Failed to fetch documents from DB" });
   }
 };
 

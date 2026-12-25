@@ -16,7 +16,7 @@
 - [x] Optimistic routing on refresh using a same-tab sign-in hint. Show a static workspace or public landing page immediately and gate protected data and actions on Clerk verification.
 - [x] Add RBAC for deletion - Only Admin and Uploader can see delete button. 
 - [x] Add My Files at `/my-files`. Prisma filters uploads by active organization and signed-in user.
-- [] Add Pagination when listing
+- [x] Add cursor pagination to Documents and My Files with Previous, Next, and 20, 50, or 100 rows per page.
 - [] Add Search Docs functionality on listing
 - [x] Add Landing Page
 - [] Make it responsive

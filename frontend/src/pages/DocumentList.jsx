@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth, useOrganization } from "@clerk/react";
 import { useDocuments } from "../hooks/useDocuments";
 import { useDocumentDownload } from "@/hooks/useDocumentDownload";
@@ -11,6 +12,8 @@ import {
   FolderOpen,
   Loader2,
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import formatDate from "@/utils/formatDates";
@@ -26,14 +29,40 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export default function DocumentList({ mine = false }) {
+  const { orgId, userId } = useAuth();
+  // Changing the workspace, user or view starts a fresh cursor history.
+  return <DocumentPage key={`${orgId}:${userId}:${mine}`} mine={mine} />;
+}
+
+function DocumentPage({ mine }) {
   const { orgId, userId, has } = useAuth();
   const { organization } = useOrganization();
 
-  const { data: documents, isLoading, isError, error } = useDocuments(mine);
+  const [limit, setLimit] = useState(20);
+  // Each entry is the starting cursor for one page. Page 1 has no cursor.
+  const [cursorHistory, setCursorHistory] = useState([null]);
+  const cursor = cursorHistory.at(-1);
+  const pageNumber = cursorHistory.length;
+  const { data, isLoading, isFetching, isError, error, refetch } =
+    useDocuments({ mine, limit, cursor });
+  const documents = data?.data;
+  const pagination = data?.pagination;
   const downloadMutation = useDocumentDownload();
   const deleteMutation = useDocumentDelete();
+
+  function changePage(history) {
+    setCursorHistory(history);
+    window.scrollTo(0, 0);
+  }
+
+  // If deletion emptied a later page, step back to the last available page.
+  if (pageNumber > 1 && documents?.length === 0 && !isFetching && !isError) {
+    setCursorHistory(cursorHistory.slice(0, -1));
+    return null;
+  }
 
   const handleDownload = (s3Key, name, id) =>
     downloadMutation.mutate({
@@ -80,6 +109,14 @@ const handleDelete = (id, s3Key, name) => {
         <div>
           <h3 className="font-semibold">Error loading documents</h3>
           <p className="text-sm mt-1 text-red-600">{error.message}</p>
+          <Button variant="outline" className="mt-3" onClick={() => refetch()} disabled={isFetching}>
+            Retry
+          </Button>
+          {pageNumber > 1 && (
+            <Button variant="ghost" onClick={() => changePage([null])} disabled={isFetching}>
+              Back to first page
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -249,6 +286,47 @@ const handleDelete = (id, s3Key, name) => {
             ))}
           </TableBody>
         </Table>
+        <nav
+          aria-label="Document pages"
+          aria-busy={isFetching}
+          className="flex flex-wrap items-center justify-center gap-3 border-t bg-gray-50/80 px-3 py-3 text-sm text-gray-600 sm:justify-between"
+        >
+          <div className="flex items-center gap-2">
+            <label htmlFor="page-size">Rows per page</label>
+            <NativeSelect
+              id="page-size"
+              value={limit}
+              disabled={isFetching}
+              onChange={(event) => {
+                setLimit(Number(event.target.value));
+                changePage([null]);
+              }}
+            >
+              <option>20</option>
+              <option>50</option>
+              <option>100</option>
+            </NativeSelect>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              disabled={isFetching || pageNumber === 1}
+              onClick={() => changePage(cursorHistory.slice(0, -1))}
+            >
+              <ChevronLeft aria-hidden="true" /> Previous
+            </Button>
+            <span aria-live="polite" className="whitespace-nowrap tabular-nums">
+              Page {pageNumber}
+            </span>
+            <Button
+              variant="outline"
+              disabled={isFetching || !pagination.hasNextPage}
+              onClick={() => changePage([...cursorHistory, pagination.nextCursor])}
+            >
+              Next <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+        </nav>
       </div>
     </div>
   );

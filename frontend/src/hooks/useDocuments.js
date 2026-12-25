@@ -2,17 +2,18 @@ import { useAuth } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { documentService } from "../services/documentService";
 
-export function useDocuments(mine = false) {
+export function useDocuments({ mine, limit, cursor }) {
   const { getToken, orgId, userId, isLoaded } = useAuth();
+  const queryKey = mine
+    ? ["documents", orgId, "mine", userId, limit, cursor]
+    : ["documents", orgId, "all", limit, cursor];
 
   return useQuery({
-    queryKey: mine ? ["documents", orgId, "mine", userId] : ["documents", orgId],
+    queryKey,
 
     queryFn: async () => {
       const token = await getToken();
-      const response = await documentService.getDocuments(token, mine);
-
-      return response.data;
+      return documentService.getDocuments(token, { mine, limit, cursor });
     },
 
     // Don't run the query until Clerk has finished loading the user's auth state
