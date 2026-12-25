@@ -24,6 +24,9 @@ function Navbar() {
               <Link to={landingHash("features")} className="transition hover:text-foreground">
                 Features
               </Link>
+              <Link to={landingHash("pricing")} className="transition hover:text-foreground">
+                Pricing
+              </Link>
             </>
           </Show>
           <Show when="signed-in">
@@ -46,4 +49,3 @@ function Navbar() {
 }
 
 export default Navbar;
-
