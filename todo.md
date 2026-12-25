@@ -15,7 +15,7 @@
 - [x] Add ScrollToTop Utility
 - [x] Optimistic routing on refresh using a same-tab sign-in hint. Show a static workspace or public landing page immediately and gate protected data and actions on Clerk verification.
 - [x] Add RBAC for deletion - Only Admin and Uploader can see delete button. 
-- [] Add my files page - user may see their own files.
+- [x] Add My Files at `/my-files`. Prisma filters uploads by active organization and signed-in user.
 - [] Add Pagination when listing
 - [] Add Search Docs functionality on listing
 - [x] Add Landing Page

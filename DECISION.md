@@ -1,5 +1,9 @@
 # Decisions
 
+## Document listing
+
+- My Files uses `GET /api/documents?mine=true`. Prisma filters by Clerk organization and uploader before any future pagination. The personal cache key includes both IDs and shares the documents prefix for upload and delete invalidation.
+
 ## Auth routing
 
 - On protected routes, use the last confirmed `sessionStorage` flag to show a static workspace preview or the public landing page immediately. Keep the requested URL until Clerk resolves so a stale sign-out cannot lose a deep link.
