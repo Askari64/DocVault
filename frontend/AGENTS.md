@@ -6,3 +6,5 @@
 - Avoid `any` if using TypeScript; keep props and API response types explicit.
 - Keep API calls in a dedicated service/helper layer rather than scattered inside UI components.
 - Never hardcode backend URLs or secrets—use environment variables.
+
+- Use the `shadcn` MCP server to look up and reuse existing shadcn/ui components before writing custom UI primitives.
