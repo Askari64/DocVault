@@ -1,5 +1,9 @@
 # Decisions
 
+## Prisma migrations
+
+- Split the existing schema into `0_init` and `20261225000000_document_pagination_indexes`. The development database already matched both, so we recorded them with `migrate resolve --applied` without replaying SQL. Use `prisma migrate deploy` on a new empty database to apply both in order.
+
 ## Document listing
 
 - My Files uses `GET /api/documents?mine=true`. Prisma filters by Clerk organization and uploader before any future pagination. The personal cache key includes both IDs and shares the documents prefix for upload and delete invalidation.

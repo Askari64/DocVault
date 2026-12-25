@@ -58,7 +58,7 @@ Verified by actually running the steps below on Node v22.23.4 (commit `203acd9`)
 Not verified (needs real credentials/infra, so treat as code-inferred):
 
 - Booting the backend (`npm run dev`). `server.js` connects to Postgres at startup and `config/redisClient.js` connects to Redis on import, so a boot needs a live `DATABASE_URL` and `REDIS_URL`.
-- `npx prisma db push` against a live database, and every Clerk / AWS S3 flow.
+- Replaying the migrations on a fresh database and testing the Clerk and AWS S3 flows end to end.
 
 ### Backend
 
@@ -67,11 +67,11 @@ cd backend
 npm install
 cp .env.example .env   # fill in the values
 npx prisma generate
-npx prisma db push     # see warning below
+npx prisma migrate deploy  # apply pending migrations
 npm run dev            # http://localhost:5000
 ```
 
-> **Warning - `prisma db push` syncs the schema directly into whatever database `DATABASE_URL` points at, and can drop or alter real data.** Run it only against a disposable/local development database. Check which database `DATABASE_URL` names first, and never run it against production or your real Neon data without explicit approval and a backup.
+> **Before running migrations**, confirm that `DATABASE_URL` points to the intended development database. On an empty database, `prisma migrate deploy` creates the Document table and indexes. If the table already exists without Prisma migration history, verify the schema and baseline the database first. See [Prisma migrations](DECISION.md#prisma-migrations).
 
 ### Frontend
 

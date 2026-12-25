@@ -28,4 +28,6 @@ model Document {
 
   // Indexing orgId makes querying documents for a specific tenant incredibly fast
   @@index([orgId]) 
+  @@index([orgId, createdAt, id])
+  @@index([orgId, uploaderId, createdAt, id])
 }
