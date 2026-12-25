@@ -36,6 +36,7 @@
 - [x] Add object delete policy to IAM user
 - [x] Build Delete object functionality
 - [x] Authorization Check: Only Admin and Uploader can delete. 
+- [] Ensure Postgres and S3 are in sync when user uploads/deletes a file in case a service fails. Ensure there are no ghost files.
 - [] Add Version Control
 - [] Change bucket CORS policy later to live frontend url
 - [] Add document deletion when organization is deleted

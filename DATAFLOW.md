@@ -1,142 +1,105 @@
-# Data flow
+# How data moves through DocVault
 
-What actually happens, request by request, when someone uses DocVault. Pair with [ARCHITECTURE.md](ARCHITECTURE.md).
+[Architecture](ARCHITECTURE.md) · [Code walkthrough](CODE-WALKTHROUGH.md)
 
-## 0. Signing in and picking a tenant
+## Sign-in and workspace selection
 
-1. The user signs in through Clerk (`AuthGroup` in the navbar). `ClerkProvider` then redirects them to `/documents`.
-2. The user picks an organization with Clerk's `OrganizationSwitcher`. From this point, Clerk's session carries an active `orgId` - that **is** the tenant.
-3. Every API call from the hooks includes `await getToken()` as a Bearer token. The backend's `clerkMiddleware` verifies it, and controllers read `userId` / `orgId` from `getAuth(req)`.
-4. On the frontend, `useDocuments` keys its cache as `["documents", orgId]`. Switching orgs changes the key, so TanStack Query fetches fresh data instead of rendering the previous org's cached rows. The real tenant enforcement is still the backend's org checks - this is cache hygiene, not a security boundary.
+1. Clerk redirects a successful sign-in or sign-up to `/documents`. The organization switcher sets the active organization.
+2. On a protected route refresh, `App.jsx` waits for Clerk. While it waits, `ProtectedRoute` reads `docvault:isSignedIn` from session storage. A previous sign-in shows a static workspace preview. A previous sign-out shows the landing page. A missing or unreadable hint shows a verification message. The requested URL stays intact.
+3. Once Clerk confirms the session, the route mounts the real page or redirects a signed-out visitor to `/`. The preview never mounts document queries or file actions.
+4. Each query or mutation obtains a Clerk token. The API wrapper sends it as `Authorization: Bearer <token>` to Express. The server reads identity and organization from the verified session. Without an organization, the list prompts the user to select one and skips the query.
 
-## 1. Upload (three steps, two systems)
+## Listing documents
 
-```mermaid
-sequenceDiagram
-    actor U as User
-    participant F as Frontend (useDocumentUpload)
-    participant B as Backend
-    participant S3 as AWS S3
-    participant DB as Postgres
-
-    U->>F: pick file, submit
-    F->>B: POST /api/S3FileAccess/upload-url {filename, contentType}
-    B->>B: auth check (userId + orgId)<br/>rate limits: user 20/hr, org 500/hr
-    B-->>F: {url, fields, s3Key}<br/>s3Key = organizations/<orgId>/<uuid>-<filename>
-    F->>S3: POST multipart form (fields + file), direct to S3
-    S3-->>F: 204 (file stored)
-    F->>B: POST /api/documents {name, s3Key, size, mimeType}
-    B->>B: auth check + s3Key prefix must match caller's org
-    B->>DB: INSERT Document (orgId, uploaderId)
-    B-->>F: 201 {document}
-    F->>F: toast + invalidate ["documents"] -> list refetches
-```
-
-Things to notice:
-
-- **The file never touches the Express server.** Steps 2's presigned POST is a "ticket" that lets the browser write one specific key, with guards baked in: max 10 MB (`content-length-range`), the declared content type, and a 2-minute expiry.
-- **The key is unguessable** (`uuid` prefix) and **tenant-namespaced** (`organizations/<orgId>/`). Step 3's prefix check means a malicious client can't register a DB row pointing at another org's object.
-- If step 2 succeeds but step 3 never runs (tab closed), S3 holds an orphaned object with no DB row. Nothing currently cleans those up.
-
-Code: `hooks/useDocumentUpload.js` -> `services/documentService.js` -> `controllers/S3FileAccessController.js#generateUploadUrl` and `controllers/DocumentController.js#saveDocument`.
-
-## 2. Listing
+Both routes render `DocumentList`. The `mine` prop determines whether Prisma also filters by the signed-in uploader. The following example uses My Files.
 
 ```mermaid
 sequenceDiagram
-    participant F as Frontend (useDocuments)
-    participant B as Backend
-    participant DB as Postgres
-
-    F->>B: GET /api/documents (Bearer token)
-    B->>B: auth check (userId + orgId)
-    B->>DB: SELECT * FROM Document WHERE orgId = <active org> ORDER BY createdAt DESC
-    B-->>F: {data: [...]}
-    F->>F: cached under ["documents", orgId], stale after 10 min
+    participant UI as DocumentList
+    participant Q as TanStack Query
+    participant API as Express
+    participant DB as PostgreSQL
+    UI->>Q: My Files, 20 rows, no cursor
+    alt Cached page is fresh
+        Q-->>UI: Return the cached page
+    else Page needs fetching
+        Q->>API: GET /api/documents?mine=true&limit=20
+        API->>DB: Filter by orgId and uploaderId, take up to 21
+        DB-->>API: Rows ordered by createdAt DESC, id DESC
+        API-->>Q: data and pagination
+        Q-->>UI: Render up to 20 files and navigation
+    end
 ```
 
-- The query is tenant-scoped and uses the `@@index([orgId])` on the table.
-- No pagination or search yet - the whole org list comes back every time (`todo.md` has both open).
-- `DocumentList` renders five states: no org selected, loading, error, empty, and the table.
+### Moving from page 1 to page 2
 
-Code: `hooks/useDocuments.js` -> `controllers/DocumentController.js#listDocuments` -> `pages/DocumentList.jsx`.
+Suppose an organization has 500 files and the caller uploaded 23. The database filters to those 23 **before** applying the page size.
 
-## 3. Download
+1. Prisma returns 21 rows. The extra row tells the controller that another page exists. It removes row 21 and encodes the timestamp and ID of **row 20** as `nextCursor`.
+2. Next adds that cursor to the browser's history. The next request keeps `mine=true&limit=20` and adds `cursor=<nextCursor>`.
+3. Prisma selects older rows, plus rows with the same timestamp and a smaller ID. The boundary values still work if row 20 has been deleted.
+4. Rows 21 through 23 appear on page 2. The response has `hasNextPage: false` and `nextCursor: null`. Previous removes the latest cursor and reuses the first page if it is still fresh.
+
+The page number is the length of the cursor history, which starts at `[null]`. Changing the size to 20, 50 or 100 resets the history. Switching organization, user or view remounts the list at its default size of 20. No total count is requested.
+
+### Which page is cached?
+
+| View | TanStack Query key |
+| --- | --- |
+| Documents | `["documents", orgId, "all", limit, cursor]` |
+| My Files | `["documents", orgId, "mine", userId, limit, cursor]` |
+
+Successful uploads and deletions invalidate the `["documents"]` prefix. This marks matching pages stale across both views and refetches active queries. If a later page comes back empty after deletion, the list steps back until it finds files or reaches page 1.
+
+## Upload
 
 ```mermaid
 sequenceDiagram
-    actor U as User
-    participant F as Frontend (useDocumentDownload)
-    participant B as Backend
-    participant S3 as AWS S3
-
-    U->>F: click download
-    F->>B: POST /api/S3FileAccess/download-url {s3Key}
-    B->>B: auth check + rate limits (user 50/hr, org 250/hr)<br/>s3Key must start with organizations/<orgId>/
-    B-->>F: {downloadUrl} (presigned GET, 2 min)
-    F->>S3: fetch(downloadUrl)
-    S3-->>F: file bytes
-    F->>F: blob -> temporary object URL -> hidden <a download> click -> revoke URL
+    participant Web as Browser
+    participant API as Express
+    participant S3 as Amazon S3
+    participant DB as PostgreSQL
+    Web->>API: POST /api/S3FileAccess/upload-url with filename and contentType
+    API-->>Web: Signed POST URL, form fields and s3Key
+    Web->>S3: Multipart POST with signed fields, then file
+    S3-->>Web: Upload succeeded
+    Web->>API: POST /api/documents with name, s3Key, size and mimeType
+    API->>DB: Insert Document with Clerk orgId and uploaderId
+    DB-->>API: Created row
+    API-->>Web: 201 with message and document
+    Web->>Web: Invalidate document pages and navigate to /documents
 ```
 
-- The prefix check is what stops a user from pasting in another tenant's key and getting a valid URL for it.
-- The browser fetches the blob itself (instead of just opening the URL) so AWS's XML error responses are caught and turned into a readable toast.
-- The file lands in the user's Downloads with its original name, not the S3 key.
+S3 enforces the POST policy, including a 10 MiB maximum and a content-type prefix condition. The metadata endpoint checks required fields and the organization prefix. It does not look up the uploaded object. If the tab closes after S3 accepts the file, the object can exist without a visible document. A zero-byte file can also pass the S3 size condition and fail the metadata check because the controller rejects a size of zero.
 
-Code: `hooks/useDocumentDownload.js` -> `controllers/S3FileAccessController.js#generateDownloadUrl`.
+## Download
 
-## 4. Delete (two calls, two stores)
+1. The table supplies the selected row's `s3Key` and original `name` to `useDocumentDownload`.
+2. The browser sends `POST /api/S3FileAccess/download-url` with the key. Express checks its organization prefix and signs a GET request without querying PostgreSQL.
+3. The browser fetches `downloadUrl` directly from S3. It turns the response into a Blob, triggers a download with the original filename, then revokes the temporary browser URL.
+
+A successful signing response does not guarantee the object exists. If the second request fails, inspect the S3 response and bucket CORS settings.
+
+## Delete
 
 ```mermaid
 sequenceDiagram
-    actor U as User
-    participant F as Frontend (useDocumentDelete)
-    participant B as Backend
-    participant S3 as AWS S3
-    participant DB as Postgres
-
-    U->>F: click delete, confirm dialog
-    F->>B: POST /api/S3FileAccess/delete-file {s3Key}
-    B->>DB: findFirst({s3Key}) to get uploaderId
-    B->>B: auth + org prefix check + (uploader OR org:admin)
-    B->>S3: DeleteObject(s3Key)
-    S3-->>B: ok
-    B-->>F: 200
-    F->>B: DELETE /api/documents/:id
-    B->>DB: findUnique(id), then org match + (uploader OR org:admin)
-    B->>DB: DELETE Document
-    B-->>F: 200
-    F->>F: toast + invalidate ["documents"]
+    participant Web as Browser
+    participant API as Express
+    participant DB as PostgreSQL
+    participant S3 as Amazon S3
+    Web->>API: POST /api/S3FileAccess/delete-file with s3Key
+    API->>DB: Look up uploader by s3Key
+    DB-->>API: Document
+    API->>S3: DeleteObject after authorization
+    S3-->>API: Success
+    API-->>Web: 200
+    Web->>API: DELETE /api/documents/:id
+    API->>DB: Find row by id
+    DB-->>API: Document
+    API->>DB: Delete row after authorization
+    API-->>Web: 200
+    Web->>Web: Invalidate document pages
 ```
 
-- **The permission rule is the same on both legs**: you must be the uploader or an `org:admin`. The frontend hides the button for everyone else (it also shows it to `org:owner`, which the backend would reject - see ARCHITECTURE.md), but the backend is the real gate.
-- **Order matters and is fragile**: S3 first, DB second. If the DB call fails after S3 succeeded, the list shows a row whose file is gone (download will 404 at AWS). If the order were reversed, a failed S3 call would leave an orphaned object. There is no transaction spanning two cloud services - this is the known trade-off, noted in ARCHITECTURE.md.
-- `deleteS3File` needs the DB lookup for the permission check, which is why the "S3 controller" also imports Prisma.
-
-Code: `hooks/useDocumentDelete.js` -> `controllers/S3FileAccessController.js#deleteS3File` and `controllers/DocumentController.js#deleteDocument`.
-
-## Rate limiting at a glance
-
-Presign endpoints only, counted in Redis, per hour:
-
-| Endpoint | Per user (per org) | Per org |
-| --- | --- | --- |
-| `upload-url` | 20 | 500 |
-| `download-url` | 50 | 250 |
-
-Exceeding a limit returns 429 with a JSON body like `{code: "UPLOAD_RATE_LIMIT_EXCEEDED", message: ...}` (built by `helpers/rateLimiterHandler.js`). `listDocuments` and the two delete legs are not rate limited.
-
-## Error and auth failure summary
-
-| Situation | Status | Where it's decided |
-| --- | --- | --- |
-| Not signed in | 401 | every controller (`!auth.userId`) |
-| No organization selected | 403 | every controller (`!auth.orgId`) |
-| s3Key outside caller's org | 403 | prefix check in save/download/delete |
-| Delete by non-uploader, non-admin | 403 | uploader/admin check in both delete legs |
-| Record/object not found | 404 | delete lookups |
-| Missing fields | 400 | body validation in each controller |
-| Rate limit hit | 429 | Redis-backed limiters |
-| Signed-out route visit | redirect to `/` | `ProtectedRoute` (frontend) |
-
-Exception on the two presign endpoints (`upload-url`, `download-url`): the rate limiters run before the controller, and their key generator throws when there is no user/org, so Express returns its default **500 HTML error page** instead of the controller's 401/403 JSON. With a valid user + org the limiter passes, making the 401/403 gates on those two routes effectively unreachable (verified against the installed express-rate-limit 8.5.2 and Express 5.2.1). All other routes have no limiters, so the 401/403s above fire exactly as listed.
+The first request checks the organization prefix. The second compares the row's `orgId` with the session. Both check the uploader or admin role. Keeping the row until the S3 request succeeds lets the first handler check ownership. If the second request fails, the document can still appear in the list after its contents have been removed.
