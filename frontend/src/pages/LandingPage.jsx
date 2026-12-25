@@ -200,8 +200,7 @@ function LandingPage() {
             </h2>
             <p className="mt-3 text-zinc-600 dark:text-zinc-400">
               Start free, graduate when your org needs more seats, storage, and
-              support. Numbers shown are placeholders for your MCA billing
-              story—wire them to Stripe or Clerk Billing when you are ready.
+              support.
             </p>
           </div>
 
@@ -341,3 +340,4 @@ function LandingPage() {
 }
 
 export default LandingPage;
+
