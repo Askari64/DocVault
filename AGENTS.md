@@ -10,6 +10,8 @@
 - Never install new packages without asking first.
 - After finishing a task from `todo.md`, mark it `[x]` and briefly note what changed.
 - Log important decisions and tradeoffs in `DECISION.md` as a bullet under an appropriate heading.
+- Use simple easy to understand code that I can understand immediatelty. Do not write Ninja code.
+- Use comments to explain confusing parts of code.
 
 ## Safety & Terminal Commands
 - Ask for permission and explain any terminal command that modifies the database or deletes files before running it.
