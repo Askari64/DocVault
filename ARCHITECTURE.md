@@ -26,7 +26,7 @@ The Clerk connection represents session verification. Controllers read the verif
 | S3 | File contents | One object per unique `s3Key` |
 | Redis | Presign request counters | Hourly, per organization and per user within that organization |
 | TanStack Query | Document pages in browser memory | Fresh for 10 minutes unless invalidated. A reload clears the cache |
-| React | Page size and history of cursors | Local to the mounted list for a user, organization and view |
+| React | Filename search, page size and cursor history | Local to the mounted list for a user, organization and view |
 | Browser `sessionStorage` | Last confirmed sign-in state | Same-tab preview while Clerk loads |
 
 ## Database model

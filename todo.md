@@ -17,12 +17,14 @@
 - [x] Add RBAC for deletion - Only Admin and Uploader can see delete button. 
 - [x] Add My Files at `/my-files`. Prisma filters uploads by active organization and signed-in user.
 - [x] Add cursor pagination to Documents and My Files with Previous, Next, and 20, 50, or 100 rows per page.
-- [] Add Search Docs functionality on listing
+- [x] Search filenames in Documents and My Files with case-insensitive filtering before pagination.
 - [x] Add Landing Page
 - [] Make it responsive
 - [] Navbar elements such as Signin, Signout, routes (Features, pricing, documents, uploads) and start for free button are blank until clerk loads. Fix required.
 
 ## Backend
+
+- [ ] Rate-limit filename searches per user within each organization using Redis. Leave ordinary listing requests unaffected.
 
 - [x] Add Clerk Middleware
 - [x] Get Clerk API Key

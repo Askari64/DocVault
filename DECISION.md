@@ -6,6 +6,8 @@
 
 ## Document listing
 
+- Search filenames with a case-insensitive Prisma substring filter before pagination. Escape pattern characters for literal matches. A 300 ms debounce reduces requests, but rare matches can still require scanning the organization’s files. Measure query times before adding a trigram index.
+
 - My Files uses `GET /api/documents?mine=true`. Prisma filters by Clerk organization and uploader before pagination. The personal cache key includes both IDs and shares the documents prefix for upload and delete invalidation.
 - Both lists sort by descending creation time and ID. The cursor stores both values so tied timestamps and deletion of the last visible file do not break navigation. Matching organization and uploader indexes support these reads at the cost of extra storage and write work.
 - Fetch one extra row to detect the next page without a total count. Previous uses local cursor history, so users can step through pages but cannot jump to an arbitrary page. Cache each cursor and page size separately.

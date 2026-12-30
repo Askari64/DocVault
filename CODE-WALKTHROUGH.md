@@ -29,7 +29,7 @@ The public route `/` renders [LandingPage](frontend/src/pages/LandingPage.jsx). 
 ### Trace the My Files filter
 
 1. `App.jsx` passes `<DocumentList mine />` for `/my-files`. The same component defaults `mine` to false for `/documents`.
-2. `DocumentList` keys its inner `DocumentPage` by organization, user and view. That component owns the page size and cursor history. It passes `{ mine, limit, cursor }` to `useDocuments`.
+2. `DocumentList` keys its inner `DocumentPage` by organization, user and view. That component owns the search field, page size and cursor history. It passes `{ mine, search, limit, cursor }` to `useDocuments`.
 3. The hook builds a page-specific cache key. When a fetch is needed, it gets the Clerk token and calls `getDocuments`. The hook returns the full API response so the table can read both `data` and `pagination`.
 4. The service uses `URLSearchParams` to send the limit, optional cursor and `mine=true` for personal uploads. No user ID travels in the query string.
 5. In [DocumentController.js](backend/src/controllers/DocumentController.js), `listDocuments` compares the query parameter with the string `"true"`. It adds `auth.userId` to the Prisma filter as `uploaderId` alongside `auth.orgId`.
@@ -51,7 +51,7 @@ Requests pass through CORS, JSON and URL-encoded body parsers, then `clerkMiddle
 
 | Request | Handler and input | Success |
 | --- | --- | --- |
-| `GET /api/documents` | `listDocuments` accepts optional `mine` (true or false), `limit` (20 by default, 50 or 100) and `cursor` | 200 with `status`, `data` and `pagination` containing `limit`, `hasNextPage` and `nextCursor` |
+| `GET /api/documents` | `listDocuments` accepts optional `search` (one filename fragment up to 100 characters), `mine` (true or false), `limit` (20 by default, 50 or 100) and `cursor` | 200 with `status`, `data` and `pagination` containing `limit`, `hasNextPage` and `nextCursor` |
 | `POST /api/documents` | `saveDocument` checks `name`, `s3Key`, `size` and `mimeType`, validates the key prefix and calls `create` | 201 with `message` and `document` |
 | `DELETE /api/documents/:id` | `deleteDocument` calls `findUnique` by ID, checks the row's organization and delete permission, then calls `delete` | 200 with `message` |
 

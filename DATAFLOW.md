@@ -42,12 +42,16 @@ Suppose an organization has 500 files and the caller uploaded 23. The database f
 
 The page number is the length of the cursor history, which starts at `[null]`. Changing the size to 20, 50 or 100 resets the history. Switching organization, user or view remounts the list at its default size of 20. No total count is requested.
 
+### Searching filenames
+
+After 300 ms without typing, the list applies the trimmed search term and resets to page 1 at the current page size. Clearing the field removes the filter immediately. The browser cancels obsolete fetches. Prisma matches the term anywhere in the filename, ignoring case, alongside the organization and optional uploader filters before pagination.
+
 ### Which page is cached?
 
 | View | TanStack Query key |
 | --- | --- |
-| Documents | `["documents", orgId, "all", limit, cursor]` |
-| My Files | `["documents", orgId, "mine", userId, limit, cursor]` |
+| Documents | `["documents", orgId, "all", search, limit, cursor]` |
+| My Files | `["documents", orgId, "mine", userId, search, limit, cursor]` |
 
 Successful uploads and deletions invalidate the `["documents"]` prefix. This marks matching pages stale across both views and refetches active queries. If a later page comes back empty after deletion, the list steps back until it finds files or reaches page 1.
 
