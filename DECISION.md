@@ -1,5 +1,10 @@
 # Decisions
 
+## Product UI
+
+- The homepage demo filters bundled sample files locally. It never queries a workspace or uses cached documents. Clerk determines when account actions become available.
+- Share the shadcn theme across public and workspace pages. Use a local WebP illustration and CSS lighting effects to avoid continuous animation and extra runtime dependencies.
+
 ## Prisma migrations
 
 - Split the existing schema into `0_init` and `20261225000000_document_pagination_indexes`. The development database already matched both, so we recorded them with `migrate resolve --applied` without replaying SQL. Use `prisma migrate deploy` on a new empty database to apply both in order.

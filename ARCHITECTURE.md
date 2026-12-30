@@ -62,7 +62,7 @@ The [baseline](backend/prisma/migrations/0_init/migration.sql) creates the table
 
 - **List and upload.** Members can view and upload files in the active organization. My Files narrows the list by uploader. Those files remain visible to other members in Documents.
 - **Storage access.** The API builds upload keys using the verified organization. Saving metadata, signing a download and deleting an object each check the organization prefix. A signed request can be used by anyone who holds it during its 120-second lifetime.
-- **Delete.** Both delete endpoints require the uploader or `org:admin`. The UI also shows Delete for `org:owner`. That role alone does not pass the backend check.
+- **Delete.** The document list and both delete endpoints require the uploader or `org:admin`. The server checks permission independently on each request.
 - **Organization removal.** Deleting a Clerk organization does not automatically remove its rows or S3 objects.
 
 ### Rate limits

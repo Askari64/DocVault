@@ -19,8 +19,8 @@
 - [x] Add cursor pagination to Documents and My Files with Previous, Next, and 20, 50, or 100 rows per page.
 - [x] Search filenames in Documents and My Files with case-insensitive filtering before pagination.
 - [x] Add Landing Page
-- [] Make it responsive
-- [] Navbar elements such as Signin, Signout, routes (Features, pricing, documents, uploads) and start for free button are blank until clerk loads. Fix required.
+- [x] Make the landing page, navigation, document lists and uploader responsive. Keep file actions visible on narrow screens.
+- [x] Show public navigation and static account labels while Clerk loads. Enable account actions after verification.
 
 ## Backend
 
