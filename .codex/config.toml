@@ -1,0 +1,4 @@
+[mcp_servers.shadcn]
+command = "cmd.exe"
+args = ["/d", "/c", "cd frontend && npx.cmd --offline --yes shadcn mcp"]
+startup_timeout_sec = 90
