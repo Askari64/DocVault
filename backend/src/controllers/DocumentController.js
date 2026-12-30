@@ -71,12 +71,21 @@ export const listDocuments = async (req, res) => {
       return res.status(400).json({ error: "mine must be true or false." });
     }
 
-    const { limit = "20", cursor } = req.query;
+    const { limit = "20", cursor, search = "" } = req.query;
+    if (typeof search !== "string" || search.length > 100 || search.includes("\0")) {
+      return res.status(400).json({ error: "Use a single search term of up to 100 characters." });
+    }
     if (!["20", "50", "100"].includes(limit)) {
       return res.status(400).json({ error: "Choose 20, 50 or 100 rows per page." });
     }
     const pageSize = Number(limit);
     const documentFilter = { orgId: auth.orgId };
+    const term = search.trim();
+    if (term) {
+      // Escape PostgreSQL LIKE patterns so filename characters match literally.
+      const literal = term.replace(/[\\%_]/g, "\\$&");
+      documentFilter.name = { contains: literal, mode: "insensitive" };
+    }
 
     // Filter My Files in the database so pagination will count only this user's uploads.
     if (mine === "true") {

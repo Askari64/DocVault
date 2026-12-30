@@ -71,11 +71,11 @@ function render(path, isLoaded, isSignedIn) {
   const client = new QueryClient();
   // Seed a fresh query to catch accidental exposure even if fetching is disabled.
   const pagination = { limit: 20, hasNextPage: false, nextCursor: null };
-  client.setQueryData(["documents", "org", "all", 20, null], { pagination, data: [{
+  client.setQueryData(["documents", "org", "all", "", 20, null], { pagination, data: [{
     id: "1", name: "private.pdf", uploaderId: "user", size: 100,
     mimeType: "application/pdf", createdAt: "2026-01-01",
   }] });
-  client.setQueryData(["documents", "org", "mine", "user", 20, null], { pagination, data: [{
+  client.setQueryData(["documents", "org", "mine", "user", "", 20, null], { pagination, data: [{
     id: "2", name: "mine.pdf", uploaderId: "user", size: 200,
     mimeType: "application/pdf", createdAt: "2026-01-02",
   }] });
@@ -86,12 +86,27 @@ function render(path, isLoaded, isSignedIn) {
 test("both document lists offer 20, 50 and 100 rows with navigation disabled on a single page", () => {
   for (const path of ["/documents", "/my-files"]) {
     const html = render(path, true, true);
+    assert.match(html, /type="search" aria-label="Search by filename"/);
     assert.match(html, /Rows per page/);
     assert.deepEqual(Array.from(html.matchAll(/<option[^>]*>(\d+)/g), match => match[1]), ["20", "50", "100"]);
     const footer = html.split('aria-label="Document pages"')[1];
     assert.match(footer, /Page 1/);
     assert.equal(footer.match(/<button[^>]*disabled/g)?.length, 2);
   }
+});
+
+test("document requests encode filename searches and forward cancellation", async t => {
+  const { documentService } = await server.ssrLoadModule("/src/services/documentService.js");
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+  const search = "Q&A + 50%_#1";
+  const { signal } = new AbortController();
+  await documentService.getDocuments("test", { mine: true, search, limit: 50, cursor: "next", signal });
+  const [url, options] = fetchMock.mock.calls[0].arguments;
+  const params = new URL(url, "http://localhost").searchParams;
+  assert.deepEqual(Object.fromEntries(params), { mine: "true", search, limit: "50", cursor: "next" });
+  assert.equal(options.signal, signal);
+  await documentService.getDocuments("test", { search: "", limit: 20 });
+  assert.doesNotMatch(fetchMock.mock.calls[1].arguments[0], /search=/);
 });
 
 test("cache distinguishes missing, signed-in and signed-out hints", () => {
@@ -115,6 +130,7 @@ for (const [path, heading, content] of [
       for (const state of [[false, undefined], [false, true], [true, undefined]]) {
         const html = render(path, ...state);
         assert.match(html, preview);
+        assert.doesNotMatch(html, /type="search"/);
         assert.doesNotMatch(html, /PrivateOrg|private\.pdf|mine\.pdf|<form|type="file"|<button|href="\/upload"/);
       }
       assert.match(render(path, true, true), content);

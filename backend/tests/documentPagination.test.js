@@ -27,12 +27,24 @@ const files = Array.from({ length: 500 }, (_, i) => ({
   createdAt: new Date(1700000000000 - Math.floor(i / 10)),
 }));
 
-test("reject unsupported limits and malformed cursors before querying", async () => {
+test("reject invalid limits, searches and cursors before querying", async () => {
   for (const query of [{ limit: "10" }, { limit: "101" }, { limit: ["20"] },
+    { search: ["one", "two"] }, { search: "a".repeat(101) }, { search: "a\0b" },
     { cursor: "" }, { cursor: "invalid" }, { cursor: ["bad"] }]) {
     await request(query, 400);
   }
   assert.equal(findMany.mock.callCount(), 0);
+});
+
+test("filename search preserves scope and matches special characters literally", async () => {
+  findMany.mock.mockImplementation(() => []);
+  await request({ search: "  Q1_50%\\Final.pdf  " });
+  assert.deepEqual(findMany.mock.calls.at(-1).arguments[0].where, {
+    orgId: "team",
+    name: { contains: "Q1\\_50\\%\\\\Final.pdf", mode: "insensitive" },
+  });
+  await request({ search: "   " });
+  assert.deepEqual(findMany.mock.calls.at(-1).arguments[0].where, { orgId: "team" });
 });
 
 test("short and exact pages have no continuation", async () => {
@@ -46,14 +58,15 @@ test("short and exact pages have no continuation", async () => {
 
 test("My Files continues after a deleted boundary, including tied timestamps", async () => {
   findMany.mock.mockImplementation(() => files.slice(1, 22));
-  const first = await request({ mine: "true" });
+  const first = await request({ mine: "true", search: "report" });
   assert.equal(first.data.length, 20);
   const last = files[20];
   findMany.mock.mockImplementation(() => [files[21]]);
-  await request({ mine: "true", cursor: first.pagination.nextCursor });
+  await request({ mine: "true", search: "report", cursor: first.pagination.nextCursor });
   const query = findMany.mock.calls.at(-1).arguments[0];
   assert.deepEqual(query.where, {
     orgId: "team", uploaderId: "me",
+    name: { contains: "report", mode: "insensitive" },
     OR: [
       { createdAt: { lt: last.createdAt } },
       { createdAt: last.createdAt, id: { lt: last.id } },
