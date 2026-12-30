@@ -66,13 +66,13 @@ after(async () => {
   await server?.close();
 });
 
-function render(path, isLoaded, isSignedIn) {
-  Object.assign(clerk, { isLoaded, isSignedIn });
+function render(path, isLoaded, isSignedIn, { uploaderId = "user", role } = {}) {
+  Object.assign(clerk, { isLoaded, isSignedIn, has: check => check.role === role });
   const client = new QueryClient();
   // Seed a fresh query to catch accidental exposure even if fetching is disabled.
   const pagination = { limit: 20, hasNextPage: false, nextCursor: null };
   client.setQueryData(["documents", "org", "all", "", 20, null], { pagination, data: [{
-    id: "1", name: "private.pdf", uploaderId: "user", size: 100,
+    id: "1", name: "private.pdf", uploaderId, size: 100,
     mimeType: "application/pdf", createdAt: "2026-01-01",
   }] });
   client.setQueryData(["documents", "org", "mine", "user", "", 20, null], { pagination, data: [{
@@ -109,6 +109,27 @@ test("document requests encode filename searches and forward cancellation", asyn
   assert.doesNotMatch(fetchMock.mock.calls[1].arguments[0], /search=/);
 });
 
+test("only uploaders and admins see the delete action", () => {
+  const action = /aria-label="Delete private.pdf"/;
+  assert.match(render("/documents", true, true), action);
+  assert.match(render("/documents", true, true, { uploaderId: "other", role: "org:admin" }), action);
+  for (const role of ["org:member", "org:owner"]) {
+    assert.doesNotMatch(render("/documents", true, true, { uploaderId: "other", role }), action);
+  }
+});
+
+test("public demo only shows example files and respects session state", () => {
+  const loading = render("/", false, undefined);
+  assert.match(loading, /Start for free/);
+  assert.match(loading, /Sign in/);
+  assert.doesNotMatch(loading, /href="\/documents"/);
+  const home = render("/", true, false);
+  assert.match(home, /Search sample files/);
+  assert.match(home, /Project brief.pdf/);
+  assert.doesNotMatch(home, /private\.pdf|mine\.pdf|PrivateOrg/);
+  assert.match(render("/", true, true), /Open vault/);
+});
+
 test("cache distinguishes missing, signed-in and signed-out hints", () => {
   assert.equal(getCachedIsSignedIn(), null);
   for (const value of [true, false]) {
@@ -126,7 +147,7 @@ for (const [path, heading, content] of [
     test(`${path} with stored value ${value}`, () => {
       if (value !== null) sessionStorage.setItem("docvault:isSignedIn", value);
       const preview = value === "true" ? heading :
-        value === "false" ? /orgs onboard/ : /Verifying session/;
+        value === "false" ? /One secure vault/ : /Verifying session/;
       for (const state of [[false, undefined], [false, true], [true, undefined]]) {
         const html = render(path, ...state);
         assert.match(html, preview);

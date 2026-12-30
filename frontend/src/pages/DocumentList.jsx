@@ -97,7 +97,7 @@ const handleDelete = (id, s3Key, name) => {
   // 1. Handle "No Organization Selected" state
   if (!orgId) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-gray-500">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-muted-foreground">
         <FolderOpen className="w-12 h-12 mb-4 text-gray-300" />
         <h2 className="text-lg font-medium">
           Please select an organization to view your documents.
@@ -109,8 +109,8 @@ const handleDelete = (id, s3Key, name) => {
   let results;
   if (isLoading) {
     results = (
-      <div className="flex flex-col items-center justify-center py-12 text-gray-500">
-        <Loader2 className="w-8 h-8 mb-4 animate-spin text-blue-500" />
+      <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+        <Loader2 className="w-8 h-8 mb-4 animate-spin text-primary" />
         <p role="status" className="text-sm font-medium">
           {search ? "Searching files…" : "Loading your secure workspace..."}
         </p>
@@ -122,7 +122,7 @@ const handleDelete = (id, s3Key, name) => {
         <AlertCircle className="w-5 h-5 mr-3 shrink-0 mt-0.5" />
         <div>
           <h3 className="font-semibold">Error loading documents</h3>
-          <p className="text-sm mt-1 text-red-600">{error.message}</p>
+          <p className="text-sm mt-1 text-destructive">{error.message}</p>
           <Button variant="outline" className="mt-3" onClick={() => refetch()} disabled={isFetching}>
             Retry
           </Button>
@@ -137,20 +137,20 @@ const handleDelete = (id, s3Key, name) => {
   } else if (!documents?.length && search) {
     results = (
       <div role="status" className="py-12 text-center">
-        <h3 className="font-semibold text-gray-900">No matching documents</h3>
-        <p className="mt-1 text-sm text-gray-600">Try another filename or clear the search.</p>
+        <h3 className="font-semibold text-foreground">No matching documents</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Try another filename or clear the search.</p>
       </div>
     );
   } else if (!documents?.length) {
     results = (
-      <div className="max-w-4xl mx-auto mt-12 flex flex-col items-center justify-center p-12 bg-white border border-dashed border-gray-300 rounded-2xl shadow-sm">
-        <div className="p-4 bg-gray-50 rounded-full mb-4">
-          <FolderOpen className="w-8 h-8 text-gray-400" />
+      <div className="max-w-4xl mx-auto mt-12 flex flex-col items-center justify-center p-12 bg-card border border-dashed border-input rounded-2xl shadow-sm">
+        <div className="p-4 bg-muted rounded-full mb-4">
+          <FolderOpen className="w-8 h-8 text-muted-foreground" />
         </div>
-        <h3 className="text-xl font-semibold text-gray-900 mb-1">
+        <h3 className="text-xl font-semibold text-foreground mb-1">
           {mine ? "No uploads yet" : "No documents found"}
         </h3>
-        <p className="text-gray-500 mb-6 text-sm text-center max-w-sm">
+        <p className="text-muted-foreground mb-6 text-sm text-center max-w-sm">
           {mine
             ? "Files you upload to this organization will appear here."
             : "Your organization's workspace is currently empty. Upload a file to get started."}
@@ -159,23 +159,23 @@ const handleDelete = (id, s3Key, name) => {
     );
   } else {
     results = (
-      <div className="border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden">
-        <Table>
-          <TableHeader className="bg-gray-50/80">
+      <div className="border border-border rounded-xl bg-card shadow-sm overflow-hidden">
+        <Table className="table-fixed">
+          <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-100 font-semibold text-gray-600">
+              <TableHead className="md:w-[35%] font-semibold text-muted-foreground">
                 File Name
               </TableHead>
-              <TableHead className="font-semibold text-gray-600">
+              <TableHead className="hidden md:table-cell font-semibold text-muted-foreground">
                 Size
               </TableHead>
-              <TableHead className="font-semibold text-gray-600">
+              <TableHead className="hidden md:table-cell font-semibold text-muted-foreground">
                 Type
               </TableHead>
-              <TableHead className="font-semibold text-gray-600">
+              <TableHead className="hidden md:table-cell font-semibold text-muted-foreground">
                 Uploaded
               </TableHead>
-              <TableHead className="text-right font-semibold text-gray-600">
+              <TableHead className="w-28 text-right font-semibold text-muted-foreground">
                 Actions
               </TableHead>
             </TableRow>
@@ -184,34 +184,37 @@ const handleDelete = (id, s3Key, name) => {
             {documents.map((doc) => (
               <TableRow
                 key={doc.id}
-                className="hover:bg-gray-50/50 transition-colors"
+                className="hover:bg-background transition-colors"
               >
                 {/* Name Column with Icon */}
-                <TableCell className="font-medium text-gray-900">
+                <TableCell className="font-medium text-foreground">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-blue-50 text-blue-600 rounded-lg shrink-0">
+                    <div className="p-2 bg-accent text-primary rounded-lg shrink-0 max-[420px]:hidden">
                       <FileText className="w-4 h-4" />
                     </div>
-                    <span className="truncate max-w-75" title={doc.name}>
-                      {doc.name}
-                    </span>
+                    <div className="min-w-0">
+                      <span className="block whitespace-normal [overflow-wrap:anywhere] md:truncate" title={doc.name}>{doc.name}</span>
+                      <span className="block whitespace-normal text-xs font-normal text-muted-foreground md:hidden">
+                        {formatBytes(doc.size)} · {formatDate(doc.createdAt)}
+                      </span>
+                    </div>
                   </div>
                 </TableCell>
 
                 {/* Size Column */}
-                <TableCell className="text-gray-500 text-sm">
+                <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
                   {formatBytes(doc.size)}
                 </TableCell>
 
                 {/* Type Column (Stylized Badge) */}
-                <TableCell>
-                  <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200 uppercase tracking-wider">
+                <TableCell className="hidden md:table-cell">
+                  <span className="block truncate w-fit max-w-full px-2 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground border border-border uppercase tracking-wider">
                     {doc.mimeType.split("/")[1] || "FILE"}
                   </span>
                 </TableCell>
 
                 {/* Date Column */}
-                <TableCell className="text-gray-500 text-sm">
+                <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
                   {formatDate(doc.createdAt)}
                 </TableCell>
 
@@ -220,9 +223,10 @@ const handleDelete = (id, s3Key, name) => {
                   <div className="flex justify-end gap-1">
                     <Button
                       variant="ghost"
-                      size="icon"
-                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                      size="icon-lg"
+                      className="text-primary hover:text-accent-foreground hover:bg-accent disabled:opacity-50"
                       title="Download"
+                      aria-label={`Download ${doc.name}`}
                       // Disable the button while THIS specific file is downloading
                       disabled={downloadMutation.isPending}
                       onClick={() =>
@@ -239,14 +243,13 @@ const handleDelete = (id, s3Key, name) => {
                     </Button>
 
                     {/* RBAC LOGIC: Use has() to check roles cleanly */}
-                    {(doc.uploaderId === userId ||
-                      has({ role: "org:admin" }) ||
-                      has({ role: "org:owner" })) && (
+                    {(doc.uploaderId === userId || has({ role: "org:admin" })) && (
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        size="icon-lg"
+                        className="text-destructive hover:text-red-700 hover:bg-red-50 disabled:opacity-50"
                         title="Delete"
+                        aria-label={`Delete ${doc.name}`}
                         disabled={
                           deleteMutation.isPending &&
                           deleteMutation.variables?.id === doc.id
@@ -272,7 +275,7 @@ const handleDelete = (id, s3Key, name) => {
         <nav
           aria-label="Document pages"
           aria-busy={isFetching}
-          className="flex flex-wrap items-center justify-center gap-3 border-t bg-gray-50/80 px-3 py-3 text-sm text-gray-600 sm:justify-between"
+          className="flex flex-wrap items-center justify-center gap-3 border-t bg-muted px-3 py-3 text-sm text-muted-foreground sm:justify-between"
         >
           <div className="flex items-center gap-2">
             <label htmlFor="page-size">Rows per page</label>
@@ -290,7 +293,7 @@ const handleDelete = (id, s3Key, name) => {
               <option>100</option>
             </NativeSelect>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap justify-center items-center gap-2">
             <Button
               variant="outline"
               disabled={isFetching || pageNumber === 1}
@@ -315,16 +318,16 @@ const handleDelete = (id, s3Key, name) => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto mt-10 p-5 font-sans">
+    <div className="shell mt-7 pb-10 sm:mt-12">
       {/* Header Section */}
       <div className="flex flex-wrap justify-between items-end gap-3 mb-5">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
+          <h2 className="text-2xl [overflow-wrap:anywhere] font-semibold sm:text-3xl text-foreground tracking-tight">
             {mine ? "My Files" : organization?.name
               ? `${organization.name} Vault`
               : "Organization Documents"}
           </h2>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             {mine
               ? `Files you uploaded to ${organization?.name || "this organization"}.`
               : "Manage and securely download your team's files."}
@@ -332,7 +335,7 @@ const handleDelete = (id, s3Key, name) => {
         </div>
         <Button
           asChild
-          className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+          className="h-10 px-4"
         >
           <Link to="/upload">
             <Plus className="w-4 h-4 mr-2" />
@@ -342,7 +345,7 @@ const handleDelete = (id, s3Key, name) => {
       </div>
 
       <div className="relative mb-4 w-full sm:max-w-sm">
-        <Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-gray-500" />
+        <Search aria-hidden="true" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
         <input
           ref={searchRef}
           type="search"
@@ -351,14 +354,14 @@ const handleDelete = (id, s3Key, name) => {
           maxLength={100}
           value={input}
           onChange={event => setInput(event.target.value)}
-          className="h-10 w-full rounded-lg border border-gray-300 bg-white px-10 text-base text-gray-900 placeholder:text-gray-500 focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-100 focus-visible:outline-none sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          className="h-10 w-full rounded-lg border border-input bg-card px-10 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none sm:text-sm [&::-webkit-search-cancel-button]:hidden"
         />
         {input && (
           <Button
             variant="ghost"
             size="icon"
             aria-label="Clear search"
-            className="absolute top-1 right-1 text-gray-600"
+            className="absolute top-1 right-1 text-muted-foreground"
             onClick={() => {
               setInput("");
               searchRef.current.focus();

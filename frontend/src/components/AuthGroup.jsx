@@ -1,55 +1,38 @@
-import {
-  Show,
-  SignInButton,
-  SignUpButton,
-  OrganizationSwitcher,
-  UserButton,
-} from "@clerk/react";
+import { useUser, SignInButton, SignUpButton, OrganizationSwitcher, UserButton } from "@clerk/react";
+import { ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-function AuthGroup() {
+export default function AuthGroup() {
+  const { isLoaded, isSignedIn } = useUser();
+  const ready = isLoaded && typeof isSignedIn === "boolean";
+
+  if (ready && isSignedIn) {
+    return (
+      <div className="flex min-w-0 items-center gap-2 justify-self-end sm:gap-4">
+        <OrganizationSwitcher
+          appearance={{
+            elements: {
+              rootBox: "rounded-lg bg-white",
+              organizationSwitcherTrigger: "max-w-[clamp(5rem,calc(100vw-13rem),14rem)]",
+              organizationPreviewMainIdentifier: "truncate max-w-32 max-sm:hidden",
+            },
+          }}
+        />
+        <UserButton appearance={{ elements: { avatarBox: "size-9" } }} />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center gap-3">
-      {/* Signed Out */}
-      <Show when="signed-out">
-        <div className="flex items-center gap-3">
-          <SignInButton mode="modal">
-            <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
-              Sign In
-            </button>
-          </SignInButton>
-
-          <SignUpButton mode="modal">
-            <button className="px-4 py-2 text-sm font-semibold text-white bg-black rounded-lg hover:bg-gray-800 transition">
-              Sign Up
-            </button>
-          </SignUpButton>
-        </div>
-      </Show>
-
-      {/* Signed In */}
-      <Show when="signed-in">
-        <div className="flex items-center gap-3">
-          <div>
-            <OrganizationSwitcher
-              appearance={{
-                elements: {
-                  rootBox: "border rounded-lg px-2 py-1 bg-red shadow-sm",
-                },
-              }}
-            />
-          </div>
-
-          <UserButton
-            appearance={{
-              elements: {
-                avatarBox: "w-9 h-9",
-              },
-            }}
-          />
-        </div>
-      </Show>
+    <div className="flex items-center gap-3 text-sm font-medium max-[360px]:text-xs sm:gap-6 lg:justify-self-end">
+      {ready ? (
+        <SignInButton mode="modal"><button className="py-2 hover:text-ice">Sign in</button></SignInButton>
+      ) : <span className="py-2">Sign in</span>}
+      {ready ? (
+        <SignUpButton mode="modal">
+          <Button className="h-9 max-[360px]:text-xs sm:h-10 sm:px-4">Get started <ArrowUpRight className="max-sm:hidden" /></Button>
+        </SignUpButton>
+      ) : <span className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 sm:h-10 sm:px-4">Get started <ArrowUpRight size={16} className="max-sm:hidden" /></span>}
     </div>
   );
 }
-
-export default AuthGroup;

@@ -1,54 +1,37 @@
-import { Show } from "@clerk/react";
-import AuthAppLink from "./AuthAppLink";
+import { useUser } from "@clerk/react";
+import { Link, NavLink } from "react-router";
 import AuthGroup from "./AuthGroup";
-import { Link } from "react-router";
 
-const landingHash = (id) => ({ pathname: "/", hash: id });
+const publicLinks = [
+  ["/#features", "Features"], ["/#demo", "Live demo"],
+  ["/#security", "Security"], ["/#pricing", "Pricing"],
+];
+const workspaceLinks = [
+  ["/documents", "Documents"], ["/my-files", "My Files"], ["/upload", "Upload"],
+];
 
-function Navbar() {
+export default function Navbar() {
+  const { isLoaded, isSignedIn } = useUser();
+  const signedIn = isLoaded && isSignedIn;
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/70">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-        {/* Left: Logo / Brand */}
-        <div className="flex items-center gap-2">
-          <Link
-            to="/"
-            className="text-xl font-semibold tracking-tight text-foreground transition hover:opacity-80">
-            DocVault
-          </Link>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-vault text-white">
+      <nav aria-label="Main" className="shell flex flex-wrap items-center justify-between gap-y-2 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:py-4">
+        <Link to="/" className="flex w-fit items-center gap-1.5 text-lg font-semibold tracking-tight min-[360px]:text-xl sm:text-2xl">
+          <img src="/favicon.svg" alt="" width="32" height="36" className="w-7 sm:w-8" />
+          DocVault
+        </Link>
+        <div className="order-last flex w-full justify-between gap-2 py-1 text-sm font-medium text-slate-300 sm:justify-center sm:gap-9 lg:order-none">
+          {(signedIn ? workspaceLinks : publicLinks).map(([url, label]) =>
+            signedIn ? (
+              <NavLink key={url} to={url} className="py-1 hover:text-white aria-[current=page]:text-ice">{label}</NavLink>
+            ) : (
+              <Link key={url} to={url} className="py-1 hover:text-white">{label}</Link>
+            )
+          )}
         </div>
-
-        <div className="flex max-w-full flex-1 flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground sm:gap-x-6 sm:text-sm">
-          <Show when="signed-out">
-            <>
-              <Link to={landingHash("features")} className="transition hover:text-foreground">
-                Features
-              </Link>
-              <Link to={landingHash("pricing")} className="transition hover:text-foreground">
-                Pricing
-              </Link>
-            </>
-          </Show>
-          <Show when="signed-in">
-            <>
-              <AuthAppLink to="/documents" className="transition hover:text-foreground">
-                Documents
-              </AuthAppLink>
-              <AuthAppLink to="/my-files" className="transition hover:text-foreground">
-                My Files
-              </AuthAppLink>
-              <AuthAppLink to="/upload" className="transition hover:text-foreground">
-                Upload
-              </AuthAppLink>
-            </>
-          </Show>
-        </div>
-
-        {/* Right: Auth */}
         <AuthGroup />
       </nav>
     </header>
   );
 }
-
-export default Navbar;

@@ -16,7 +16,7 @@ export default function ScrollToTop() {
       const run = () => {
         const el = document.getElementById(id);
         if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          el.scrollIntoView({ block: "start" });
         }
       };
 

@@ -1,14 +1,18 @@
-function Footer() {
+import { Link } from "react-router";
+
+export default function Footer() {
   return (
-    <footer className="border-t border-zinc-200 bg-white py-10 dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-zinc-500 sm:flex-row">
-        <p className="font-medium text-zinc-700 dark:text-zinc-300">DocVault</p>
-        <p className="text-center sm:text-left">
-          Secure document sharing for orgs, teams, and privacy-first workflows.
-        </p>
+    <footer className="bg-vault text-white">
+      <div className="shell flex flex-wrap items-center justify-between gap-6 py-9">
+        <Link to="/" className="flex items-center gap-2 text-xl font-semibold">
+          <img src="/favicon.svg" alt="" width="26" height="29" />DocVault
+        </Link>
+        <div className="flex gap-5 text-sm text-slate-300">
+          <Link to="/#features">Features</Link>
+          <Link to="/#security">Security</Link>
+          <Link to="/#pricing">Pricing</Link>
+        </div>
       </div>
     </footer>
   );
 }
-
-export default Footer;
